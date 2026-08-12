@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Why we test and stage every agent build before it reaches a real customer &mdash; Wrennon Blog</title>
+<meta name="description" content="What our deploy pipeline actually checks before a build gets promoted — and why ‘it works on my machine’ isn't good enough for a live storefront.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#FAF7F2">
+<link rel="canonical" href="https://wrennon.com/testing-pipeline">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wrennon">
+<meta property="og:title" content="Why we test and stage every agent build before it reaches a real customer &mdash; Wrennon Blog">
+<meta property="og:description" content="What our deploy pipeline actually checks before a build gets promoted — and why ‘it works on my machine’ isn't good enough for a live storefront.">
+<meta property="og:url" content="https://wrennon.com/testing-pipeline">
+<meta property="og:image" content="https://wrennon.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why we test and stage every agent build before it reaches a real customer &mdash; Wrennon Blog">
+<meta name="twitter:description" content="What our deploy pipeline actually checks before a build gets promoted — and why ‘it works on my machine’ isn't good enough for a live storefront.">
+<meta name="twitter:image" content="https://wrennon.com/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Wrennon",
+  "url": "https://wrennon.com/",
+  "logo": "https://wrennon.com/icon-512.png"
+}
+</script>
+</head>
+<body class="wide-read">
+
+
+<div class="cursor-glow" aria-hidden="true"></div>
+<nav>
+  <div class="wrap">
+    <a href="index.html" class="logo"><img class="logo-mark" src="images/wren-mark.svg" alt="Wrennon" width="34" height="34" aria-hidden="true">Wrennon</a>
+    <div class="nav-links">
+      <div class="nav-item has-mega">
+        <button type="button" class="nav-mega-trigger" aria-expanded="false">Product<svg class="nav-chev" viewBox="0 0 12 8" width="10" height="7" fill="none"><path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="nav-mega">
+          <div class="nav-mega-col"><div class="nav-mega-col-title">Product</div><a href="product.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5a2 2 0 012-2h10a2 2 0 012 2v6a2 2 0 01-2 2H9.5L6 16.5V13.5H5a2 2 0 01-2-2v-6z"/><path d="M7.5 8l.7 1.8L10 10.5l-1.8.7-.7 1.8-.7-1.8L5 10.5l1.8-.7L7.5 8z" fill="currentColor" stroke="none"/></svg></span><span><strong>AI Agent</strong><em>Trained on your catalog, orders &amp; checkout</em></span></a>
+          <a href="helpdesk.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L5 4h10l1.5 5.5"/><path d="M3.5 9.5v5a1 1 0 001 1h11a1 1 0 001-1v-5"/><path d="M3.5 9.5h3.8l1 2h3.4l1-2h3.8"/></svg></span><span><strong>Customer Service Helpdesk</strong><em>Omnichannel inbox &mdash; human and AI</em></span></a></div>
+        <div class="nav-mega-col"><div class="nav-mega-col-title">Get started</div><a href="demo.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M8.3 7.3l4.8 2.7-4.8 2.7V7.3z" fill="currentColor" stroke="none"/></svg></span><span><strong>Live Demo</strong><em>See a real conversation flow</em></span></a>
+          <a href="roi-calculator.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5l4-4 3 3 6.5-6.5"/><path d="M12.5 6h4v4"/></svg></span><span><strong>ROI Calculator</strong><em>Estimate what automation is worth</em></span></a></div>
+        </div>
+      </div>
+      <div class="nav-item has-mega">
+        <button type="button" class="nav-mega-trigger" aria-expanded="false">Solutions<svg class="nav-chev" viewBox="0 0 12 8" width="10" height="7" fill="none"><path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="nav-mega">
+          <div class="nav-mega-col"><div class="nav-mega-col-title">Use cases</div><a href="use-cases.html#pre-purchase" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7V5.2a3.5 3.5 0 017 0V7"/><rect x="3.2" y="7" width="13.6" height="10" rx="2"/><path d="M10 12.4v-.1c0-.5.3-.8.8-1.1.5-.3.7-.6.7-1.1a1.5 1.5 0 00-3-.1"/><path d="M10 14.6v.01"/></svg></span><span><strong>Pre-purchase</strong></span></a>
+          <a href="use-cases.html#checkout" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="10" rx="1.8"/><path d="M3 8.3h14"/><path d="M6 12h3"/></svg></span><span><strong>Checkout</strong></span></a>
+          <a href="use-cases.html#post-purchase" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.3l6 3v7.4l-6 3-6-3V6.3l6-3z"/><path d="M4 6.3L10 9.5l6-3.2"/><path d="M10 9.5v7.2"/></svg></span><span><strong>Post-purchase</strong></span></a>
+          <a href="use-cases.html#retention" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15.7 7.2a5.7 5.7 0 10.8 5"/><path d="M16.2 3v4.4h-4.4"/></svg></span><span><strong>Retention</strong></span></a></div>
+        <div class="nav-mega-col"><div class="nav-mega-col-title">Trust &amp; tools</div><a href="security.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.2l5.5 1.9v4.6c0 3.7-2.4 6.1-5.5 6.6-3.1-.5-5.5-2.9-5.5-6.6V5.1L10 3.2z"/><path d="M7.5 10l1.7 1.7L12.7 8"/></svg></span><span><strong>Security</strong><em>How we handle your store's data</em></span></a>
+          <a href="use-cases.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg></span><span><strong>All use cases</strong><em>Explore the full picture</em></span></a></div>
+        </div>
+      </div>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-item has-mega">
+        <button type="button" class="nav-mega-trigger" aria-expanded="false">Integrations<svg class="nav-chev" viewBox="0 0 12 8" width="10" height="7" fill="none"><path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="nav-mega">
+          <div class="nav-mega-col"><div class="nav-mega-col-title">Connect</div><a href="integrations.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8.3 11.7l3.4-3.4"/><path d="M6.8 13.7L5 15.5a2.6 2.6 0 01-3.7-3.7l3.1-3.1a2.6 2.6 0 013.7 0"/><path d="M13.2 6.3L15 4.5a2.6 2.6 0 013.7 3.7l-3.1 3.1a2.6 2.6 0 01-3.7 0"/></svg></span><span><strong>Integrations</strong><em>Shopify, WooCommerce, Magento &amp; more</em></span></a></div>
+        <div class="nav-mega-col"><div class="nav-mega-col-title">AI Engine</div><a href="model-agnostic.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.8l6.8 3.4L10 9.6 3.2 6.2 10 2.8z"/><path d="M3.2 10.2L10 13.6l6.8-3.4"/><path d="M3.2 14L10 17.4 16.8 14"/></svg></span><span><strong>Model Agnostic</strong><em>Run on OpenAI, Claude, Gemini &amp; more</em></span></a></div>
+        </div>
+      </div>
+      <div class="nav-item has-mega">
+        <button type="button" class="nav-mega-trigger active" aria-expanded="false">Resources<svg class="nav-chev" viewBox="0 0 12 8" width="10" height="7" fill="none"><path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="nav-mega">
+          <div class="nav-mega-col"><div class="nav-mega-col-title">Learn</div><a href="help-center.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M7.9 8a2.1 2.1 0 014.1.7c0 1.4-2 1.4-2 3"/><path d="M10 14.2v.01"/></svg></span><span><strong>Help Center</strong><em>Guides, FAQs &amp; setup help</em></span></a>
+          <a href="blog.html" class="nav-mega-link"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3h6l3 3v11h-9V3z"/><path d="M11.5 3v3h3"/><path d="M7.5 10.5h5M7.5 13.2h5"/></svg></span><span><strong>Blog</strong><em>Product updates &amp; ecommerce CX tips</em></span></a><a href="terms.html" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3h6l3 3v11h-9V3z"/><path d="M11.5 3v3h3"/><path d="M7.5 10.5h5M7.5 13.2h5"/></svg></span><span><strong>Legal</strong></span></a></div>
+        <div class="nav-mega-col"><div class="nav-mega-col-title">Company</div><a href="about.html" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M10 9.3v4M10 6.9v.01"/></svg></span><span><strong>About</strong></span></a>
+          <a href="careers.html" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="9" rx="1.6"/><path d="M7.3 7V5.3a1.7 1.7 0 011.7-1.7h2a1.7 1.7 0 011.7 1.7V7"/><path d="M3 11h14"/></svg></span><span><strong>Careers</strong></span></a>
+          <a href="contact.html" class="nav-mega-link nav-mega-link-compact"><span class="nav-mega-icon"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="10" rx="1.6"/><path d="M3.5 6l6.5 5 6.5-5"/></svg></span><span><strong>Contact</strong></span></a></div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <a href="demo.html" class="nav-cta btn-cta-bold">View Demo</a>
+      <button class="nav-toggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-menu-backdrop"></div>
+  <div class="mobile-menu">
+    <a href="product.html">AI Agent</a>
+    <a href="helpdesk.html">Customer Service Helpdesk</a>
+    <a href="demo.html">Live Demo</a>
+    <a href="use-cases.html">Use cases</a>
+    <a href="roi-calculator.html">ROI Calculator</a>
+    <a href="security.html">Security</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="integrations.html">Integrations</a>
+    <a href="model-agnostic.html">Model Agnostic</a>
+    <a href="help-center.html">Help Center</a>
+    <a href="blog.html">Blog</a>
+    <a href="about.html">About</a>
+    <a href="careers.html">Careers</a>
+    <a href="contact.html">Contact</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Service</a>
+  </div>
+</nav>
+
+<header class="page-header" style="padding-bottom:48px;">
+  <div class="wrap-narrow">
+    <a href="blog.html" class="back-to-blog">&larr; Back to blog</a>
+    <div class="post-meta" style="margin-top:24px;">
+      <span>ENGINEERING</span><span>&middot;</span><span>Wrennon Team</span><span>&middot;</span><span>April 18, 2026</span><span>&middot;</span><span>4 min read</span>
+    </div>
+    <h1 class="page-title" style="font-size:clamp(30px,4.5vw,46px); max-width:100%;">Why we test and stage every agent build before it reaches a real <em>customer</em></h1>
+  </div>
+</header>
+
+<section class="section" style="padding-top:0;">
+  <div class="wrap-narrow post-body">
+    <p>"It works on my machine" has never been an acceptable standard for shipping software that talks directly to customers, and it's an especially bad one for an AI agent, where a confident-sounding wrong answer can do more damage than an obvious bug ever could. Every agent we build goes through the same staged pipeline before it's allowed anywhere near a live storefront.</p>
+
+    <h2>What the evaluation set actually <em>contains</em></h2>
+    <p>Before a build is tested, we assemble a test set from real conversation history and the process map built during onboarding &mdash; not synthetic, tidy examples written to make the agent look good. It includes the awkward phrasing, the multi-part questions, and the edge cases specifically flagged during process mapping as places where things tend to go wrong.</p>
+
+    <p>We run the agent against that set repeatedly during development, scoring it on accuracy, tone, and whether it escalates appropriately when a question falls outside its scope. A build doesn't move to the next stage until it clears a threshold on all three, not just raw correctness &mdash; a technically accurate answer delivered in the wrong tone can be just as damaging to a brand as a wrong one.</p>
+
+    <h2>Staging before <em>storefront</em></h2>
+    <p>Once a build clears evaluation, it goes into a staging environment connected to a sandbox version of your store's data &mdash; real product structure and order patterns, but not live customer traffic. Our team runs adversarial testing here: deliberately trying to confuse the agent, push it past its scope, or get it to take an action it shouldn't. This is also where we test the handoff logic specifically &mdash; making sure escalation to a human happens cleanly, with the right context attached, rather than dropping a customer's conversation history at the handoff point.</p>
+
+    <p>Only after staging does an agent go live, and even then it launches with tighter monitoring for the first two weeks than it will have permanently &mdash; more frequent review of transcripts, faster response if something looks off, and a lower threshold for us to step in and adjust.</p>
+
+    <h2>Why this discipline matters more <em>here</em></h2>
+    <p>A bug in most software fails loudly &mdash; a broken button, an error page, something a QA process catches easily. An AI agent's failures are quieter and more dangerous: a plausible-sounding wrong answer that a customer believes and acts on. That's why our testing standard weighs "how convincingly wrong can this be" as heavily as "how often is this right," and why staging always happens against sandbox data instead of testing new behavior directly against real customers.</p>
+
+    <h2>What happens after <em>launch</em></h2>
+    <p>Testing doesn't stop once an agent goes live. Every transcript where a customer had to rephrase, escalate unexpectedly, or expressed frustration gets reviewed, and genuine gaps become new entries in that agent's evaluation set &mdash; the same set used before any future change is pushed. That means the agent's test coverage only grows over time, built from real conversations instead of our best guess at what customers might ask.</p>
+
+    <p>This also governs how we handle model updates and prompt changes after launch. Nothing gets pushed to a live agent without first passing the same evaluation set it launched with, plus whatever new cases have been added since. It's slower than pushing a quick fix directly to production, but it's the only way we're comfortable making changes to something already talking to your customers.</p>
+
+    <h2>The threshold we won't launch <em>below</em></h2>
+    <p>We don't publish a single universal accuracy number, because the right threshold depends on what's at stake in a given conversation &mdash; a wrong answer about a return window is recoverable in a way a wrong answer involving a payment dispute isn't. Higher-stakes conversation categories carry a stricter bar and, often, a mandatory human handoff regardless of how confident the agent is. Getting that calibration right, category by category, is as much a part of the testing phase as accuracy scoring itself.</p>
+
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="cta-section">
+      <h2>Curious what our testing actually catches?</h2>
+      <p>We're happy to walk you through the evaluation process behind any build.</p>
+      <div class="cta-actions">
+        <a href="demo.html" class="btn-cta-bold">View Demo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="js/footer.js"></script>
+
+<script src="js/script.js"></script>
+</body>
+</html>

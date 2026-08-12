@@ -201,8 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (rotatingWord && rwInner && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const words = [
       'store', 'catalog', 'orders', 'checkout', 'inventory',
-      'regulars', 'bookings', 'members', 'renewals',
-      'small print', 'quirks', 'receipts',
+      'customers', 'policies', 'returns',
     ];
     let idx = 0;
     const ROLL_MS = 800; // must match .rw-inner transition-duration in CSS
@@ -727,6 +726,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnMonthly && btnYearly) {
     const amounts = document.querySelectorAll('.price-amount');
     const periods = document.querySelectorAll('.billing-period');
+    const planLinks = document.querySelectorAll('.plan-cta-btn');
     let isYearly = true;
 
     function updatePricing() {
@@ -749,6 +749,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       periods.forEach(el => {
         el.textContent = isYearly ? 'Billed annually' : 'Billed monthly';
+      });
+      planLinks.forEach(el => {
+        const plan = el.getAttribute('data-plan');
+        if (plan) el.setAttribute('href', `checkout.html?plan=${plan}&billing=${isYearly ? 'yearly' : 'monthly'}`);
       });
     }
 
@@ -832,12 +836,95 @@ function initHeroCanvas(canvas) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // ---------- Legal page split-TOC (terms.html / privacy.html) ----------
+  const legalToc = document.querySelector('.legal-toc');
+  const tocLeft = document.getElementById('legalTocLeft');
+  const tocRight = document.getElementById('legalTocRight');
+  if (legalToc && tocLeft && tocRight) {
+    let splitActive = false;
+    const activate = () => {
+      if (splitActive) return;
+      splitActive = true;
+      document.body.classList.add('toc-split-active');
+    };
+    const deactivate = () => {
+      if (!splitActive) return;
+      splitActive = false;
+      document.body.classList.remove('toc-split-active');
+    };
+
+    const footerEl = document.querySelector('footer');
+    const checkTocPosition = () => {
+      const rect = legalToc.getBoundingClientRect();
+      const footerVisible = footerEl && footerEl.getBoundingClientRect().top < window.innerHeight;
+      if (footerVisible) {
+        deactivate();
+      } else if (rect.bottom < 90) {
+        activate();
+      } else if (rect.top > 0) {
+        deactivate();
+      }
+    };
+
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => { checkTocPosition(); ticking = false; });
+        ticking = true;
+      }
+    }, { passive: true });
+    checkTocPosition();
+
+    const allTocLinks = [...legalToc.querySelectorAll('a'), ...tocLeft.querySelectorAll('a'), ...tocRight.querySelectorAll('a')];
+    allTocLinks.forEach(a => a.addEventListener('click', activate));
+
+    // Highlight the current section's link in the side TOCs while scrolling
+    const sideLinks = [...tocLeft.querySelectorAll('a'), ...tocRight.querySelectorAll('a')];
+    const sections = allTocLinks
+      .map(a => a.getAttribute('href'))
+      .filter((v, i, arr) => v && arr.indexOf(v) === i)
+      .map(href => document.querySelector(href))
+      .filter(Boolean);
+
+    if (sections.length) {
+      const sectionObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const id = '#' + entry.target.id;
+          if (entry.isIntersecting) {
+            sideLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+          }
+        });
+      }, { rootMargin: '-110px 0px -70% 0px', threshold: 0 });
+      sections.forEach(sec => sectionObserver.observe(sec));
+    }
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Self-healing "always show 8" logic for the platform integrations grid.
+  // Recomputed by DOM order on every load, so adding or removing a card
+  // never leaves the default view showing more or fewer than 8.
+  const platformGrid = document.getElementById('platformIntegrationsGrid');
+  if (platformGrid) {
+    const DEFAULT_VISIBLE = 8;
+    const cards = Array.from(platformGrid.querySelectorAll('.integration-card'));
+    cards.forEach((card, i) => {
+      if (i < DEFAULT_VISIBLE) {
+        card.classList.remove('hidden-integration');
+        card.classList.add('reveal', 'in');
+      } else {
+        card.classList.remove('reveal', 'in');
+        card.classList.add('hidden-integration');
+      }
+    });
+  }
+
   const showMoreBtn = document.getElementById('show-more-integrations');
   const seeDetailsBtn = document.getElementById('see-details-integrations');
-  const hiddenCards = document.querySelectorAll('.hidden-integration');
-  
+
   if (showMoreBtn) {
     showMoreBtn.addEventListener('click', () => {
+      const hiddenCards = document.querySelectorAll('.hidden-integration');
       hiddenCards.forEach(card => {
         card.classList.remove('hidden-integration');
         card.classList.add('reveal');
@@ -907,6 +994,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const match = category === 'All posts' || (tag && tag.textContent.trim() === category);
         card.style.display = match ? '' : 'none';
       });
+    });
+  });
+});
+
+// ---------- FOOTER BENTO CARD SPOTLIGHT ----------
+document.addEventListener('DOMContentLoaded', () => {
+  const bentoItems = document.querySelectorAll('.bento-item');
+  bentoItems.forEach((item) => {
+    item.addEventListener('mousemove', (e) => {
+      const rect = item.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      item.style.setProperty('--mx', x + '%');
+      item.style.setProperty('--my', y + '%');
     });
   });
 });

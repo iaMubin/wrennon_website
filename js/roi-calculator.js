@@ -59,12 +59,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // business-continuity practice (avoid a single point of failure), not a specific published number.
   const MIN_RETAINED_FRACTION = 0.20;
   const MIN_RETAINED_AGENTS = 1;
-  // Sanity-check range for derived cost-per-ticket, per published human-support-cost benchmarks
-  // ($6/conversation average per Fin.ai; $25-35/ticket for B2B SaaS per SaaS Capital's 2024
-  // B2B Support Spending Report). Inputs implying a cost far outside this range usually mean a
-  // mismatched ticket-volume/agent-count combination worth double-checking.
-  const SANITY_COST_PER_TICKET_LOW = 2;
-  const SANITY_COST_PER_TICKET_HIGH = 60;
+  // Workload-vs-capacity sanity bounds: annual ticket workload (tickets x handle time) is compared
+  // against the annual hours your stated agent count can realistically provide (agents x 2,080 FTE
+  // hours). Outside these bounds the ticket volume and agent count are very unlikely to describe the
+  // same real team, so we flag it rather than silently computing on a mismatched pair.
+  const WORKLOAD_UTILIZATION_LOW = 0.03;  // team implies >30x more capacity than the ticket volume needs
+  const WORKLOAD_UTILIZATION_HIGH = 1.35; // ticket volume implies more workload than the team can realistically cover
 
   // Regional fully-loaded monthly cost-per-agent defaults (see methodology modal for full sourcing):
   const REGION_DEFAULTS = { us: 4450, uk: 4250, eu: 5420 };
@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
       automationWarningEl.style.display = isOverRealisticCap ? 'flex' : 'none';
     }
 
-    // 1. Baseline annual labor cost (your current cost to serve, humans only)
+    // 1. Baseline annual labor cost (your current total team spend, humans only)
     const annualLaborCost = agents * (salary * 12);
     // Wrennon is priced flat per plan, not per agent
     const annualPlanCost = planCostMonthly * 12;
@@ -140,14 +140,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const annualTickets = tickets * 12;
     const automatedTickets = annualTickets * automationFraction;
     const remainingTickets = annualTickets - automatedTickets;
-    const costPerTicket = annualTickets > 0 ? annualLaborCost / annualTickets : 0;
+
+    // Cost per ticket, using the standard contact-center "cost per contact" formula:
+    // Fully-Loaded Hourly Rate x Average Handle Time (see e.g. Calculator Academy's
+    // cost-per-contact benchmark: a $25/hr fully-loaded agent at a 6-minute AHT works out
+    // to ~$2.50/contact). This is deliberately NOT "total labor cost / ticket volume" -
+    // that ratio only holds if your whole team's hours are consumed exactly by your stated
+    // ticket volume, and produces wildly unrealistic figures whenever ticket count and agent
+    // count aren't proportional (e.g. a small ticket volume with several agents entered would
+    // make each ticket look like it costs thousands of dollars). Anchoring to time x rate keeps
+    // the cost per ticket stable and realistic regardless of how tickets and agents compare.
+    const hourlyLoadedRate = salary > 0 ? (salary * 12) / FTE_ANNUAL_HOURS : 0;
+    const costPerTicket = hourlyLoadedRate * TIME_PER_TICKET_HOURS;
+
+    // Workload-vs-capacity sanity check: does the stated agent count roughly match the
+    // stated ticket volume? (annual workload hours the tickets represent, vs. annual hours
+    // the stated team can realistically provide at 2,080 FTE hours/agent/year.) This flags
+    // mismatched inputs for the user to double-check, without distorting the math above.
+    const workloadHoursRequired = annualTickets * TIME_PER_TICKET_HOURS;
+    const capacityHoursAvailable = agents * FTE_ANNUAL_HOURS;
+    const workloadUtilization = capacityHoursAvailable > 0 ? workloadHoursRequired / capacityHoursAvailable : null;
 
     if (inputSanityWarningEl) {
-      if (costPerTicket > 0 && (costPerTicket < SANITY_COST_PER_TICKET_LOW || costPerTicket > SANITY_COST_PER_TICKET_HIGH)) {
+      if (workloadUtilization !== null && tickets > 0 && agents > 0 &&
+          (workloadUtilization < WORKLOAD_UTILIZATION_LOW || workloadUtilization > WORKLOAD_UTILIZATION_HIGH)) {
         inputSanityWarningEl.style.display = 'flex';
+        const msg = workloadUtilization > WORKLOAD_UTILIZATION_HIGH
+          ? 'Your ticket volume implies more workload hours than ' + formatNumber(agents) + ' agent(s) can realistically cover in a year.'
+          : formatNumber(agents) + ' agent(s) looks like far more team than ' + formatNumber(tickets) + ' tickets/month needs.';
         inputSanityWarningEl.innerHTML =
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg>' +
-          '<span><strong>Check your numbers.</strong> Your inputs imply a cost of ' + formatCurrency(costPerTicket) + ' per ticket at your current baseline &mdash; typical published benchmarks run $6&ndash;$35 per ticket. Your ticket volume and agent count may not be proportional yet.</span>';
+          '<span><strong>Check your numbers.</strong> ' + msg + ' Savings are still calculated correctly (cost per ticket doesn\'t depend on this ratio), but double-check your ticket volume and team size reflect the same real period.</span>';
       } else {
         inputSanityWarningEl.style.display = 'none';
       }
@@ -189,9 +212,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const timeSavedRemaining = automationFraction > 0 ? remainingTickets * TIME_PER_TICKET_HOURS * AHT_REDUCTION_PERCENT : 0;
     const totalTimeSaved = timeSavedAutomated + timeSavedRemaining;
 
-    // 8. Return on investment: net savings / annual Wrennon plan cost
+    // 8. Return on investment: net savings / annual Wrennon plan cost.
+    // Shown as its true signed value (can be negative) rather than clamped to 0% - silently
+    // floor-ing a real loss at 0% would hide the fact that an input combination doesn't pay off.
     let roi = 0;
-    if (annualPlanCost > 0 && netSavings > 0) {
+    if (annualPlanCost > 0) {
       roi = (netSavings / annualPlanCost) * 100;
     }
 
@@ -213,7 +238,8 @@ document.addEventListener('DOMContentLoaded', () => {
     annualSavingsEl.style.color = netSavings > 0 ? 'var(--text)' : 'var(--text-dim)';
 
     timeSavedEl.textContent = formatNumber(totalTimeSaved) + ' hrs';
-    roiValueEl.textContent = (roi > 0 ? formatNumber(roi) : '0') + '%';
+    roiValueEl.textContent = formatNumber(roi) + '%';
+    roiValueEl.style.color = roi < 0 ? 'var(--text-dim)' : 'var(--text)';
 
     if (paybackMonths > 0 && paybackMonths < 1) {
       paybackPeriodEl.textContent = '< 1 month';
