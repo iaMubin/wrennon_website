@@ -116,49 +116,54 @@ document.addEventListener('DOMContentLoaded', () => {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting...';
 
-    const reader = new FileReader();
-    reader.onload = async function() {
-      try {
-        const base64Data = reader.result.split(',')[1];
-        const payload = {
-          name,
-          company,
-          email,
-          fileName: file.name,
-          mimeType: file.type || '',
-          fileData: base64Data
-        };
-
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'text/plain;charset=utf-8',
-          },
-          body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) throw new Error('Submission failed');
-
-        const data = await res.json().catch(() => ({}));
-        if (data && data.success === false) {
-          throw new Error(data.error || 'Submission failed');
+    const fallbackAppsScript = () => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = async function () {
+        try {
+          const base64Data = reader.result.split(',')[1];
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              name,
+              company,
+              email,
+              fileName: file.name,
+              mimeType: file.type || '',
+              fileData: base64Data
+            })
+          });
+          if (!res.ok) throw new Error('Submission failed');
+          const data = await res.json().catch(() => ({}));
+          if (data && data.success === false) throw new Error(data.error || 'Submission failed');
+          resolve(data);
+        } catch (err) {
+          reject(err);
         }
+      };
+      reader.onerror = () => reject(new Error('Failed to read file.'));
+      reader.readAsDataURL(file);
+    });
 
-        if (formView) formView.hidden = true;
-        if (successView) successView.hidden = false;
-      } catch (err) {
-        console.error('Submission error:', err);
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Submit Request';
-        showError('Something went wrong — please try again, or email hello@wrennon.com directly.');
+    try {
+      const fd = new FormData();
+      fd.append('name', name);
+      fd.append('company', company);
+      fd.append('email', email);
+      fd.append('file', file, file.name);
+
+      if (window.WrennonSite && typeof window.WrennonSite.submitDemoUpload === 'function') {
+        await window.WrennonSite.submitDemoUpload(fd, fallbackAppsScript);
+      } else {
+        await fallbackAppsScript();
       }
-    };
-    reader.onerror = function() {
+      if (formView) formView.hidden = true;
+      if (successView) successView.hidden = false;
+    } catch (err) {
+      console.error('Submission error:', err);
       submitBtn.disabled = false;
       submitBtn.textContent = 'Submit Request';
-      showError('Failed to read file.');
-    };
-    
-    reader.readAsDataURL(file);
+      showError('Something went wrong — please try again, or email hello@wrennon.com directly.');
+    }
   });
 });

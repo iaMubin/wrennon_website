@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // freeze unpredictably. It now rolls continuously, like the chat demo.
   }
 
-  // Contact form handling \u2014 submits to Formspree without a page reload
+  // Contact form handling — submits to Wrennon Oracle API (Formspree fallback)
   const form = document.getElementById('contactForm');
   if (form) {
     form.addEventListener('submit', async (e) => {
@@ -245,18 +245,26 @@ document.addEventListener('DOMContentLoaded', () => {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Sending...';
       try {
-        const res = await fetch(form.action, {
-          method: 'POST',
-          body: new FormData(form),
-          headers: { 'Accept': 'application/json' }
-        });
-        if (res.ok) {
-          form.style.display = 'none';
-          const success = document.getElementById('formSuccess');
-          if (success) success.classList.add('show');
+        const fd = new FormData(form);
+        if (window.WrennonSite && typeof window.WrennonSite.submitContact === 'function') {
+          await window.WrennonSite.submitContact({
+            name: String(fd.get('name') || ''),
+            company: String(fd.get('company') || ''),
+            email: String(fd.get('email') || ''),
+            platform: String(fd.get('platform') || ''),
+            usecase: String(fd.get('usecase') || '')
+          }, form);
         } else {
-          throw new Error('Submission failed');
+          const res = await fetch(form.action, {
+            method: 'POST',
+            body: fd,
+            headers: { 'Accept': 'application/json' }
+          });
+          if (!res.ok) throw new Error('Submission failed');
         }
+        form.style.display = 'none';
+        const success = document.getElementById('formSuccess');
+        if (success) success.classList.add('show');
       } catch (err) {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Send message';
@@ -268,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Newsletter form handling \u2014 submits to Formspree without a page reload
+  // Newsletter form handling — submits to Wrennon Oracle API (Formspree fallback)
   const newsletterForm = document.getElementById('newsletterForm');
   if (newsletterForm) {
     newsletterForm.addEventListener('submit', async (e) => {
@@ -278,20 +286,22 @@ document.addEventListener('DOMContentLoaded', () => {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Sending...';
       try {
-        const res = await fetch(newsletterForm.action, {
-          method: 'POST',
-          body: new FormData(newsletterForm),
-          headers: { 'Accept': 'application/json' }
-        });
-        if (res.ok) {
-          newsletterForm.reset();
-          newsletterForm.style.display = 'none';
-          if (note) {
-            note.textContent = "You're on the list \u2014 we'll email you when there's something worth reading.";
-            note.style.color = 'var(--accent)';
-          }
+        const fd = new FormData(newsletterForm);
+        if (window.WrennonSite && typeof window.WrennonSite.submitNewsletter === 'function') {
+          await window.WrennonSite.submitNewsletter(String(fd.get('email') || ''), 'blog', newsletterForm);
         } else {
-          throw new Error('Submission failed');
+          const res = await fetch(newsletterForm.action, {
+            method: 'POST',
+            body: fd,
+            headers: { 'Accept': 'application/json' }
+          });
+          if (!res.ok) throw new Error('Submission failed');
+        }
+        newsletterForm.reset();
+        newsletterForm.style.display = 'none';
+        if (note) {
+          note.textContent = "You're on the list \u2014 we'll email you when there's something worth reading.";
+          note.style.color = 'var(--accent)';
         }
       } catch (err2) {
         submitBtn.disabled = false;

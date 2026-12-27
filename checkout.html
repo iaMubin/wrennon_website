@@ -356,7 +356,7 @@
     otherInput.value = '';
   });
 
-  // Submit handling — same Formspree pattern as the contact form
+  // Submit handling — Wrennon Oracle API with automatic Formspree fallback
   const form = document.getElementById('checkoutForm');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -367,21 +367,35 @@
     submitBtn.classList.add('is-loading');
     submitLabel.textContent = 'Submitting...';
     try {
-      const res = await fetch(form.action, {
-        method: 'POST',
-        body: new FormData(form),
-        headers: { 'Accept': 'application/json' }
-      });
-      if (res.ok) {
-        const nameVal = document.getElementById('co-name').value.trim();
-        document.getElementById('successName').textContent = nameVal ? ', ' + nameVal.split(' ')[0] : '';
-        form.style.display = 'none';
-        document.getElementById('checkoutSuccess').classList.add('show');
-        document.getElementById('orderSummaryCard').classList.add('confirmed');
-        window.scrollTo({ top: document.getElementById('checkoutSuccess').offsetTop - 120, behavior: 'smooth' });
+      const fd = new FormData(form);
+      if (window.WrennonSite && typeof window.WrennonSite.submitCheckout === 'function') {
+        await window.WrennonSite.submitCheckout({
+          name: String(fd.get('name') || ''),
+          email: String(fd.get('email') || ''),
+          company: String(fd.get('company') || ''),
+          website: String(fd.get('website') || ''),
+          platform: String(fd.get('platform') || ''),
+          platform_other: String(fd.get('platform_other') || ''),
+          current_team_size: String(fd.get('current_team_size') || ''),
+          notes: String(fd.get('notes') || ''),
+          plan: currentPlanKey,
+          billing_cycle: isYearly ? 'yearly' : 'monthly',
+          terms_agreed: !!document.getElementById('co-terms').checked
+        }, form);
       } else {
-        throw new Error('Submission failed');
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: fd,
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error('Submission failed');
       }
+      const nameVal = document.getElementById('co-name').value.trim();
+      document.getElementById('successName').textContent = nameVal ? ', ' + nameVal.split(' ')[0] : '';
+      form.style.display = 'none';
+      document.getElementById('checkoutSuccess').classList.add('show');
+      document.getElementById('orderSummaryCard').classList.add('confirmed');
+      window.scrollTo({ top: document.getElementById('checkoutSuccess').offsetTop - 120, behavior: 'smooth' });
     } catch (err) {
       submitBtn.disabled = false;
       submitBtn.classList.remove('is-loading');

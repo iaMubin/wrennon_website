@@ -114,4 +114,4 @@ document.write(`<section class="final-cta">
       </div>
     </div>
   </div>
-</footer>`);
+</footer><script src="js/wrennon-integration.js?v=1"></script>`);
